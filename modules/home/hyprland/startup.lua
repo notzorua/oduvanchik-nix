@@ -4,9 +4,6 @@ local services = {
 	"lock", -- экран блокировки сразу после входа (скрипт lock — hyprlock.nix)
 	"nm-applet",
 	"poweralertd",
-	"wl-clip-persist --clipboard regular",
-	"wl-paste --type text --watch cliphist store",
-	"wl-paste --type image --watch cliphist store",
 	"hyprtime watch",
 	"udiskie --automount --notify --smart-tray",
 	"xrdb -merge ~/.Xresources",

@@ -1,9 +1,26 @@
 { config, host, inputs, lib, pkgs, ... }:
 let
   dualOutput = host == "stem";
+  laptop = host == "fluff";
+  localCalendar = "${config.xdg.dataHome}/calendars/personal";
 in
 {
   imports = [ inputs.noctalia.homeModules.default ];
+
+  home.packages = [ pkgs.khal ];
+  xdg.configFile."khal/config".text = ''
+    [calendars]
+    [[personal]]
+    path = ${localCalendar}
+
+    [default]
+    default_calendar = personal
+
+    [locale]
+    dateformat = %Y-%m-%d
+    longdateformat = %Y-%m-%d
+  '';
+  xdg.dataFile."calendars/personal/displayname".text = "Personal\n";
 
   programs.noctalia = {
     enable = true;
@@ -222,6 +239,19 @@ in
           IconResolver m_appIconResolver{true, true};'
 
         substituteInPlace src/shell/launcher/launcher_panel.cpp \
+          --replace-fail 'setFill(colorSpecFromRole(ColorRole::Primary))' 'setFill(fixedColorSpec(rgbHex(0x403052)))' \
+          --replace-fail '      } else {
+                m_row->clearBorder();' '      } else if (m_selected) {
+                m_row->setBorder(fixedColorSpec(rgbHex(0x8F7CA9)), Style::focusRingWidth);
+              } else {
+                m_row->clearBorder();' \
+          --replace-fail '      } else {
+                m_col->clearBorder();' '      } else if (m_selected) {
+                m_col->setBorder(fixedColorSpec(rgbHex(0x8F7CA9)), Style::focusRingWidth);
+              } else {
+                m_col->clearBorder();' \
+          --replace-fail 'const auto activeRole = m_selected ? ColorRole::OnPrimary : ColorRole::OnHover;' \
+                         'const auto activeRole = ColorRole::OnHover;' \
           --replace-fail '.controlHeight = Style::controlHeight * scale,' '.controlHeight = Style::controlHeightLg * scale,' \
           --replace-fail 'm_subtitle->setColor(mutedForeground);' \
                          'm_subtitle->setColor(active ? mutedForeground : colorSpecFromRole(ColorRole::Secondary));' \
@@ -230,6 +260,17 @@ in
           --replace-fail '      const std::string& resolved = m_iconResolver.resolve(result.iconName, iconTargetSize);' \
                          '      auto& resolver = result.appIcon ? m_appIconResolver : m_iconResolver;
               const std::string& resolved = resolver.resolve(result.iconName, iconTargetSize);'
+
+        substituteInPlace src/shell/clipboard/clipboard_panel.cpp \
+          --replace-fail 'm_background->setFill(colorSpecFromRole(ColorRole::Primary));' \
+                         'm_background->setFill(fixedColorSpec(rgbHex(0x403052)));' \
+          --replace-fail 'const auto activeRole = m_selected ? ColorRole::OnPrimary : ColorRole::OnHover;' \
+                         'if (m_selected) {
+                m_background->setBorder(fixedColorSpec(rgbHex(0x8F7CA9)), Style::focusRingWidth);
+              } else {
+                m_background->clearBorder();
+              }
+              const auto activeRole = ColorRole::OnHover;'
 
         substituteInPlace src/shell/panel/panel_manager.cpp \
           --replace-fail '? barConfig.backgroundOpacity' '? std::min(barConfig.backgroundOpacity, 0.76F)' \
@@ -251,21 +292,19 @@ in
                          'target.x = static_cast<float>(index % layout.gridColumns) * columnStride;'
 
         substituteInPlace src/shell/switcher/window_switcher_tile.cpp \
-          --replace-fail '  if (m_selected) {' '  if (m_pointerHovered && m_integratedCaption) {
-          m_frame->setFill(colorSpecFromRole(ColorRole::Hover, 0.84F));
-          m_frame->setBorder(
-              colorSpecFromRole(m_selected ? ColorRole::Primary : ColorRole::Secondary), Style::emphasizedBorderWidth
-          );
-          m_previewHost->setFill(colorSpecFromRole(ColorRole::SurfaceContainerHigh));
-        } else if (m_selected && m_integratedCaption) {
-          m_frame->setFill(colorSpecFromRole(ColorRole::SurfaceContainer, 0.82F));
-          m_frame->setBorder(colorSpecFromRole(ColorRole::Primary), Style::emphasizedBorderWidth);
-          m_previewHost->setFill(colorSpecFromRole(ColorRole::SurfaceContainer));
-        } else if (m_integratedCaption) {
-          m_frame->setFill(colorSpecFromRole(ColorRole::Surface, 0.76F));
-          m_frame->setBorder(colorSpecFromRole(ColorRole::OutlineVariant, Style::disabledOutlineAlpha), Style::borderWidth);
-          m_previewHost->setFill(colorSpecFromRole(ColorRole::SurfaceContainer));
-        } else if (m_selected) {' \
+          --replace-fail '  if (m_selected) {' '  if (m_selected && m_integratedCaption) {
+            m_frame->setFill(fixedColorSpec(rgbHex(0x403052)));
+            m_frame->setBorder(fixedColorSpec(rgbHex(0x8F7CA9)), Style::emphasizedBorderWidth);
+            m_previewHost->setFill(colorSpecFromRole(ColorRole::SurfaceContainer));
+          } else if (m_pointerHovered && m_integratedCaption) {
+            m_frame->setFill(colorSpecFromRole(ColorRole::Hover, 0.84F));
+            m_frame->setBorder(fixedColorSpec(rgbHex(0x8F7CA9)), Style::emphasizedBorderWidth);
+            m_previewHost->setFill(colorSpecFromRole(ColorRole::SurfaceContainerHigh));
+          } else if (m_integratedCaption) {
+            m_frame->setFill(colorSpecFromRole(ColorRole::Surface, 0.76F));
+            m_frame->setBorder(colorSpecFromRole(ColorRole::OutlineVariant, Style::disabledOutlineAlpha), Style::borderWidth);
+            m_previewHost->setFill(colorSpecFromRole(ColorRole::SurfaceContainer));
+          } else if (m_selected) {' \
           --replace-fail 'const bool showClose = m_pointerHovered && m_showPreview;' \
                          'const bool showClose = m_pointerHovered && m_showPreview && !m_integratedCaption;'
 
@@ -329,8 +368,8 @@ in
         on_surface_variant = "#DDD0DF";
         outline_variant = "#787878";
         shadow = "#151515";
-        hover = "#626262";
-        on_hover = "#FAEFEA";
+        hover = "#30263F";
+        on_hover = "#F3EDFF";
 
         # Keep the terminal colors from the previously rendered Noctalia fallback.
         terminal = {
@@ -358,8 +397,8 @@ in
           background = "#15162E";
           cursor = "#F7E9A8";
           cursor_text = "#15162E";
-          selection_fg = "#F5F1FA";
-          selection_bg = "#42476C";
+          selection_fg = "#F3EDFF";
+          selection_bg = "#403052";
         };
       };
     };
@@ -378,6 +417,10 @@ in
         corner_radius_scale = 0.75;
         card_borders = false;
         app_icon_color = "on_surface_variant";
+        clipboard_enabled = true;
+        clipboard_keep_from_closed_apps = true;
+        clipboard_history_max_entries = 100;
+        clipboard_auto_paste = "off";
         animation.speed = 1.15;
         launcher = {
           layout = "simple";
@@ -406,6 +449,7 @@ in
       };
 
       notification = {
+        enable_daemon = true;
         background_opacity = 0.80;
         border_color = "outline_variant";
         colorize_icons = true;
@@ -417,6 +461,15 @@ in
         width = 660;
         show_avatar_border = false;
         show_shortcut_labels = true;
+      };
+
+      calendar = {
+        enabled = true;
+        account.personal = {
+          type = "vdir";
+          name = "Personal";
+          path = localCalendar;
+        };
       };
 
       bar.header = {
@@ -436,7 +489,7 @@ in
         start = [ "launcher" "clock" "date" ];
         center = [ "workspaces" ];
         end = [ "privacy" "network" "bluetooth" "notifications" "tray" ]
-          ++ [ (if dualOutput then "dual-output" else "battery") "control-center" ];
+          ++ lib.optional dualOutput "dual-output" ++ lib.optional laptop "battery" ++ [ "control-center" ];
       };
 
       widget = {
@@ -474,7 +527,7 @@ in
         };
         network.show_label = false;
         privacy.hide_inactive = true;
-        notifications.hide_when_no_unread = true;
+        notifications.hide_when_no_unread = false;
         tray = {
           drawer = true;
           detached_panel = false;
@@ -486,6 +539,14 @@ in
           custom_image = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake-white.svg";
           custom_image_colorize = true;
           icon_color = "#DEDEDE";
+        };
+      } // lib.optionalAttrs laptop {
+        battery = {
+          show_label = true;
+          label_content = "percent";
+          hide_when_plugged = false;
+          hide_when_full = false;
+          actions.left = "panel-toggle control-center power";
         };
       } // lib.optionalAttrs dualOutput {
         dual-output = {
@@ -534,6 +595,14 @@ in
 
     hl.bind("SUPER + D", hl.dsp.exec_cmd("noctalia msg panel-toggle launcher"), {
       description = "Open application launcher",
+    })
+
+    hl.bind("SUPER + V", hl.dsp.exec_cmd("noctalia msg panel-toggle clipboard"), {
+      description = "Open clipboard history",
+    })
+
+    hl.bind("SUPER + N", hl.dsp.exec_cmd("noctalia msg panel-toggle control-center notifications"), {
+      description = "Open notification history",
     })
 
     hl.bind("ALT + Tab", hl.dsp.exec_cmd("noctalia msg window-switcher hold"), {

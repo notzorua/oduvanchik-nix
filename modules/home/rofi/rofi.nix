@@ -7,11 +7,11 @@
       * {
         bg-col: #33263ADB;
         bg-col-light: #3E2D46;
-        border-col: #78617F;
-        selected-col: #63445E;
+        border-col: #72618E;
+        selected-col: #403052;
         green: #D4C5E9;
         fg-col: #F6EEE8;
-        fg-col2: #FAEFEA;
+        fg-col2: #F3EDFF;
         grey: #DDD0DF;
         element-bg: transparent;
         element-alternate-bg: transparent;

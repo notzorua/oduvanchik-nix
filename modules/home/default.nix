@@ -1,4 +1,4 @@
-{ roseFrost, lib, ... }: {
+{ useCaelestia, roseFrost, lib, ... }: {
   imports = [
     ./aseprite/aseprite.nix           # pixel art editor
     ./audacious/audacious.nix         # music player
@@ -30,13 +30,20 @@
     ./ssh.nix                         # ssh config
     ./spicetify.nix                   # spotify client
     ./superfile/superfile.nix         # terminal file manager
-    ./swayosd.nix                     # brightness / volume wiget
-    ./swaync/swaync.nix               # notification deamon
+  ] ++ lib.optionals (!useCaelestia) [
+    ./swayosd.nix
+    ./swaync/swaync.nix
+  ] ++ [
     ./xdg-mimes.nix                   # xdg config
     ./zsh                             # shell
     
     ./telegram.nix                    # telegram
     ./unity.nix
     ./vscodium.nix                    # code editor
-  ] ++ lib.optional roseFrost ./noctalia.nix;
+  ]
+    ++ lib.optional (roseFrost && !useCaelestia) ./noctalia.nix
+    ++ lib.optional useCaelestia ./caelestia;
+  home.sessionPath = [
+    "$HOME/.local/bin"
+  ];
 }

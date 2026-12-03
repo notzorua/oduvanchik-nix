@@ -12,8 +12,26 @@
     ../../modules/core/lamp.nix
   ];
 
-  powerManagement.cpuFreqGovernor = "performance";
   services.upower.enable = true;
+  # Let power-profiles-daemon manage the CPU policy instead of forcing performance at boot.
+  services.power-profiles-daemon.enable = true;
+  systemd.services.power-profiles-daemon = {
+    wants = [ "asusd.service" ];
+    after = [ "asusd.service" ];
+    # Keep ASUS charge limits and other settings; hand off only profile and EPP management.
+    preStart = ''
+      busctl() {
+        ${pkgs.systemd}/bin/busctl --system --timeout=5s "$@"
+      }
+
+      for property in ChangePlatformProfileOnAc ChangePlatformProfileOnBattery PlatformProfileLinkedEpp; do
+        current=$(busctl get-property xyz.ljones.Asusd /xyz/ljones xyz.ljones.Platform "$property")
+        if [ "$current" != "b false" ]; then
+          busctl set-property xyz.ljones.Asusd /xyz/ljones xyz.ljones.Platform "$property" b false
+        fi
+      done
+    '';
+  };
 
   # Яркость: вместо nvidia_wmi_ec_backlight (не управляет экраном) — родной регулятор amdgpu (iGPU 780M)
   boot.kernelParams = [ "acpi_backlight=native" ];

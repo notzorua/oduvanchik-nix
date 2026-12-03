@@ -7,6 +7,22 @@
     ];
   };
   inputs = {
+    caelestia-shell = {
+      url = "github:caelestia-dots/shell/v2.5.0";
+      inputs = {
+        caelestia-cli.follows = "caelestia-cli";
+        nixpkgs.follows = "nixpkgs";
+        quickshell.follows = "quickshell";
+      };
+    };
+    caelestia-cli = {
+      url = "github:caelestia-dots/cli/v1.1.3";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    quickshell = {
+      url = "github:outfoxxed/quickshell";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     noctalia.url = "github:noctalia-dev/noctalia";
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     nixpkgs-throne.url = "github:NixOS/nixpkgs/0726a0ecb6d4e08f6adced58726b95db924cef57";
@@ -75,31 +91,20 @@
     let
       username = "zoroa";
       system = "x86_64-linux";
-      pkgs = import nixpkgs {
+      mkHost = host: desktopShell: nixpkgs.lib.nixosSystem {
         inherit system;
-        config.allowUnfree = true;
-        config.cudaSupport = true;
+        modules = [ (./hosts + "/${host}") ];
+        specialArgs = {
+          inherit host desktopShell self inputs username;
+        };
       };
-      lib = nixpkgs.lib;
     in
     {
       nixosConfigurations = {
-        stem = nixpkgs.lib.nixosSystem {
-          inherit system;
-          modules = [ ./hosts/stem ];
-          specialArgs = {
-            host = "stem";
-            inherit self inputs username;
-          };
-        };
-        fluff = nixpkgs.lib.nixosSystem {
-          inherit system;
-          modules = [ ./hosts/fluff ];
-          specialArgs = {
-            host = "fluff";
-            inherit self inputs username;
-          };
-        };
+        stem = mkHost "stem" "caelestia";
+        fluff = mkHost "fluff" "caelestia";
+        stem-noctalia = mkHost "stem" "noctalia";
+        fluff-noctalia = mkHost "fluff" "noctalia";
       };
     };
 }

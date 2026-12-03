@@ -79,8 +79,8 @@
       background-opacity-cells = false;
       foreground = "F6EEE8";
       cursor-color = "F2A9C3";
-      selection-background = "63445E";
-      selection-foreground = "FAEFEA";
+      selection-background = "403052";
+      selection-foreground = "F3EDFF";
     };
 
     themes.gruvbox = {

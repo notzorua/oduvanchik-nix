@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, useCaelestia, ... }:
 let
   scriptDir = ./scripts;
   scriptEntries = builtins.readDir scriptDir;
@@ -14,7 +14,16 @@ let
   mkScript = name: {
     name = name;
     value = pkgs.writeScriptBin (builtins.replaceStrings [ ".sh" ] [ "" ] name) (
-      builtins.readFile (scriptDir + "/${name}")
+      if useCaelestia && name == "toggle-mic.sh" then
+        ''
+          #!${pkgs.runtimeShell}
+          wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle || exit $?
+          if [[ -e /sys/class/leds/platform::micmute ]]; then
+            muted=$(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -c MUTED)
+            brightnessctl -d platform::micmute set "$muted"
+          fi
+        ''
+      else builtins.readFile (scriptDir + "/${name}")
     );
   };
 

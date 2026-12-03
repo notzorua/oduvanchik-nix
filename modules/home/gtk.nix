@@ -24,6 +24,17 @@ let
       color: #351f2b;
     }
   '';
+  selectionColors = ''
+    selection,
+    row:selected,
+    row:selected:hover,
+    treeview.view:selected,
+    treeview.view:selected:hover {
+      background-color: #403052;
+      background-image: none;
+      color: #f3edff;
+    }
+  '';
 in
 {
   fonts.fontconfig.enable = true;
@@ -60,15 +71,20 @@ in
     };
 
     gtk3 = {
-      extraCss = lib.optionalString roseFrost (dialogColors + ''
+      extraCss = lib.optionalString roseFrost (dialogColors + selectionColors + ''
         menu, .menu, popover.background {
           background-color: #3e2d46;
           color: #f6eee8;
         }
 
-        menuitem:hover, menuitem:selected {
-          background-color: #63445e;
-          color: #faefea;
+        menuitem:hover {
+          background-color: #30263f;
+          color: #f3edff;
+        }
+
+        menuitem:selected {
+          background-color: #403052;
+          color: #f3edff;
         }
       '');
       extraConfig = {
@@ -77,15 +93,24 @@ in
     };
 
     gtk4 = {
-      extraCss = lib.optionalString roseFrost (dialogColors + ''
+      extraCss = lib.optionalString roseFrost (dialogColors + selectionColors + ''
         popover contents {
           background-color: #3e2d46;
           color: #f6eee8;
         }
 
-        popover modelbutton:hover, popover modelbutton:selected {
-          background-color: #63445e;
-          color: #faefea;
+        popover modelbutton:hover {
+          background-color: #30263f;
+          color: #f3edff;
+        }
+
+        popover modelbutton:selected,
+        listview row:selected,
+        columnview row:selected,
+        gridview child:selected {
+          background-color: #403052;
+          background-image: none;
+          color: #f3edff;
         }
       '');
       theme = {

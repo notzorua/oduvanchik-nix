@@ -65,7 +65,6 @@ bind(mod .. " + SHIFT + Escape", "меню выключения", exec("power-me
 bind(mod .. " + E", "файлы (Nemo)", exec("nemo"))
 bind("ALT + E", "файлы (Nemo) в плавающем окне", exec("nemo", { float = true, size = "1111 700" }))
 bind(mod .. " + C", "пипетка: цвет с экрана", exec("hyprpicker -a"))
-bind(mod .. " + N", "уведомления (swaync)", exec("swaync-client -t -sw"))
 bind("CTRL + SHIFT + Escape", "Mission Center на столе 9", exec("missioncenter", { workspace = "9" }))
 bind(mod .. " + equal", "лупа (woomer)", exec("woomer"))
 bind(mod .. " + ALT + S", "включить/выключить экранный чтец Orca", exec("pkill -x orca || orca"))
@@ -75,15 +74,6 @@ bind(mod .. " + ALT + S", "включить/выключить экранный 
 bind("CTRL + Print", "Скриншот области (satty)", exec("screenshot"))
 bind("SHIFT + Print", "снимок всего экрана в буфер", exec("grim - | wl-copy"))
 bind(mod .. " + CTRL + O", "распознать текст с экрана (OCR)", exec("ocr"))
-
--- Буфер обмена (cliphist)
-bind(
-	mod .. " + V",
-	"история буфера обмена",
-	exec(
-		[[toggle-rofi "cliphist list | rofi -dmenu -theme-str 'window {width: 50%;} listview {columns: 1;}' | cliphist decode | wl-copy"]]
-	)
-)
 
 ---------------------------------------------------------------------------
 -- Окна

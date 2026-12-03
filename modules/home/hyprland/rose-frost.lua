@@ -10,7 +10,7 @@ transition("windowsOut", 1.6, "popin 98%")
 transition("windowsMove", 2.2)
 transition("fade", 1.6)
 transition("border", 1.8)
-transition("workspaces", 2.6, "slidefade 8%")
+transition("workspaces", 2.8, "slidefade 8%")
 hl.animation({ leaf = "borderangle", enabled = false })
 
 hl.layer_rule({

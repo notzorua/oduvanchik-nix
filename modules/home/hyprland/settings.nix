@@ -1,13 +1,21 @@
-{ roseFrost, lib, ... }:
+{ useCaelestia, roseFrost, lib, ... }:
+let
+  selectSettings = base: rose:
+    if useCaelestia then removeAttrs base [ "general" "decoration" "animations" ]
+    else lib.recursiveUpdate base (lib.optionalAttrs roseFrost rose);
+in
 {
   # Настройки Hyprland. В Lua-режиме home-manager превращает каждый ключ settings в вызов
   # hl.<ключ>(…): settings.config = { … } → hl.config({ … }). Вложенность та же, что была,
   # но ключи с точкой («col.active_border») стали вложенными таблицами (col = { active_border }).
   # Кривые и анимации — вызовы функций, они в animations.lua.
   wayland.windowManager.hyprland = {
-    extraLuaFiles.animations.content = if roseFrost then ./rose-frost.lua else ./animations.lua;
+    extraLuaFiles.animations.content =
+      if useCaelestia then ../caelestia/hypr/animations.lua
+      else if roseFrost then ./rose-frost.lua
+      else ./animations.lua;
 
-    settings.config = lib.recursiveUpdate {
+    settings.config = selectSettings {
       input = {
         kb_layout = "us,ru";
         kb_options = "grp:alt_caps_toggle";
@@ -92,13 +100,13 @@
       animations.enabled = false;
 
       xwayland.force_zero_scaling = true;
-    } (lib.optionalAttrs roseFrost {
+    } {
       general = {
         gaps_in = 5;
         gaps_out = 10;
         col = {
           active_border = {
-            colors = [ "rgb(F2A9C3)" "rgb(D4C5E9)" ];
+            colors = [ "rgb(72618E)" "rgb(8F7CA9)" ];
             angle = 35;
           };
           inactive_border = "rgb(67536F)";
@@ -128,6 +136,6 @@
       };
 
       animations.enabled = true;
-    });
+    };
   };
 }

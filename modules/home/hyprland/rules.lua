@@ -86,27 +86,3 @@ rule(class("xdg-desktop-portal-gtk"), { dim_around = true })
 
 rule({ xwayland = true }, { rounding = 0 })
 rule({ fullscreen = true }, { border_size = 0 }) -- было match:fullscreen 1
-
--- Одно окно на столе — без рамки и скругления (вместе с правилами рабочих столов ниже).
--- Было match:float 0 → float = false.
-for _, ws in ipairs({ "w[tv1]", "f[1]" }) do
-	rule({ float = false, workspace = ws }, { border_size = 0, rounding = 0 })
-end
-
--- Пустые служебные окна XWayland (часто — меню и значки в трее у Wine) — прозрачные и плавающие.
--- Было в extraConfig файла hyprland.nix одной строкой windowrule.
-rule(
-	{ xwayland = true, title = "^$", class = "^$", initial_class = "^$", initial_title = "^$" },
-	{ opacity = "0.0", float = true, no_blur = true }
-)
-
----------------------------------------------------------------------------
--- Слои (панели, меню) и рабочие столы
----------------------------------------------------------------------------
-
-hl.layer_rule({ match = { namespace = "swaync-control-center" }, dim_around = true })
-
--- Одно окно на столе — без отступов. Было workspace = [ "w[tv1], gapsout:0, gapsin:0" … ].
-for _, ws in ipairs({ "w[tv1]", "f[1]" }) do
-	hl.workspace_rule({ workspace = ws, gaps_out = 0, gaps_in = 0 })
-end

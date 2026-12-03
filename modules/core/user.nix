@@ -2,6 +2,7 @@
   pkgs,
   inputs,
   username,
+  desktopShell,
   host,
   ...
 }:
@@ -12,6 +13,7 @@
     useGlobalPkgs = true;
     extraSpecialArgs = {
       inherit inputs username host;
+      useCaelestia = desktopShell == "caelestia";
       roseFrost = builtins.elem host [ "stem" "fluff" ];
     };
     users.${username} = {

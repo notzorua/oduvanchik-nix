@@ -24,12 +24,13 @@
       dragThreshold = 50;
       mediaUpdateInterval = 500;
       performance.showBattery = host == "fluff";
-      showOnHover = true;
+      showOnHover = false;
     };
 
     sidebar = {
       dragThreshold = 80;
       enabled = true;
+      showOnHover = false;
     };
 
     utilities = {

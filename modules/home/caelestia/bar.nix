@@ -57,7 +57,7 @@ _:
       workspaces = true;
       volume = true;
     };
-    showOnHover = true;
+    showOnHover = false;
     statusIcons = [
       {
         id = "lockStatus";

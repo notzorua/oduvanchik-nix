@@ -198,7 +198,7 @@ in
       variants = false;
       wallpapers = false;
     };
-    showOnHover = true;
+    showOnHover = false;
     favouriteApps = [ ];
     hiddenApps = [ ];
   };

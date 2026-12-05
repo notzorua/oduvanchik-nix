@@ -75,6 +75,10 @@ in
           body = ''
             seed_json_object "$HOME/.config/caelestia/shell.json" "${shellJson}" "" '
                 .bar //= {} |
+		.bar.showOnHover = false |
+		.dashboard.showOnHover = false |
+		.launcher.showOnHover = false |
+		.sidebar.showOnHover = false |
                 if .bar.status? then .bar |= del(.status) else . end |
                 if .bar.excludedScreens? then .bar.excludedScreens |= map(select(. != "")) else . end |
                 .general //= {} |

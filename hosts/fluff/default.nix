@@ -10,6 +10,7 @@
     ../../modules/core
     ../../modules/core/vsftpd.nix
     ../../modules/core/lamp.nix
+    ../../modules/core/samba-lab.nix
   ];
 
   services.upower.enable = true;

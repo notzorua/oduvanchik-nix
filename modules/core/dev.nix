@@ -25,7 +25,10 @@
     zlib # Common compression dependency
     libGL # Required for SkiaSharp hardware acceleration
   ];
-
+  environment.systemPackages = with pkgs; [
+    gopls
+    zed-editor
+  ];
   #environment.systemPackages = with pkgs; [
   #  #dotnet-sdk_9_0-bin  # Use the -bin version you mentioned
   #  #dotnet-sdk_10_0-bin

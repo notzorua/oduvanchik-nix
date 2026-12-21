@@ -1,0 +1,129 @@
+--- a/modules/bar/Bar.qml
++++ b/modules/bar/Bar.qml
+@@ -30,7 +30,8 @@
+         }
+     }
+ 
+-    function checkPopout(y: real): void {
++    // Wahrwelt (bar-click-popouts.patch): popouts open and close on left click, not on hover.
++    function togglePopout(y: real): void {
+         const ch = childAt(width / 2, y) as EntryWrapper;
+ 
+         if (ch?.entryId !== "tray")
+@@ -41,38 +42,41 @@
+             return;
+         }
+ 
++        // Second click on the same entry closes its popout
++        const open = name => {
++            if (popouts.hasCurrent && popouts.currentName === name) {
++                popouts.hasCurrent = false;
++                return false;
++            }
++            popouts.currentName = name;
++            return true;
++        };
++
+         const id = ch.entryId;
+         const top = ch.y;
+ 
+         if (id === "statusIcons" && Config.bar.popouts.statusIcons) {
+             const items = (ch.item as StatusIcons).items;
+             const icon = items.childAt(items.width / 2, mapToItem(items, 0, y).y);
+-            if (icon) {
+-                popouts.currentName = icon.name;
++            if (icon && open(icon.name)) {
+                 popouts.currentCenter = Qt.binding(() => icon.mapToItem(root, 0, icon.implicitHeight / 2).y);
+                 popouts.hasCurrent = true;
+             }
+         } else if (id === "tray" && Config.bar.popouts.tray) {
+             const tray = ch.item as Tray;
+-            if (!Config.bar.tray.compact || (tray.expanded && !tray.expandIcon.contains(mapToItem(tray.expandIcon, tray.implicitWidth / 2, y)))) {
++            if (Config.bar.tray.compact && tray.expandIcon.contains(mapToItem(tray.expandIcon, tray.implicitWidth / 2, y))) {
++                popouts.hasCurrent = false;
++                tray.expanded = !tray.expanded;
++            } else if (!Config.bar.tray.compact || tray.expanded) {
+                 const index = Math.floor(((y - top - tray.padding * 2 + tray.spacing) / tray.layout.implicitHeight) * tray.items.count);
+                 const trayItem = tray.items.itemAt(index);
+-                if (trayItem) {
+-                    popouts.currentName = `traymenu${index}`;
++                if (trayItem && open(`traymenu${index}`)) {
+                     popouts.currentCenter = Qt.binding(() => trayItem.mapToItem(root, 0, trayItem.implicitHeight / 2).y);
+                     popouts.hasCurrent = true;
+-                } else {
+-                    popouts.hasCurrent = false;
+                 }
+-            } else {
+-                popouts.hasCurrent = false;
+-                tray.expanded = true;
+             }
+-        } else if (id === "activeWindow" && Config.bar.popouts.activeWindow && Config.bar.activeWindow.showOnHover) {
+-            popouts.currentName = id.toLowerCase();
+-            popouts.currentCenter = (ch.item as Item).mapToItem(root, 0, (ch.item as Item).implicitHeight / 2).y ?? 0;
+-            popouts.hasCurrent = true;
+         }
++        // activeWindow has its own click handler (bar.activeWindow.showOnHover = false)
+     }
+ 
+     function handleWheel(y: real, angleDelta: point): void {
+--- a/modules/bar/BarWrapper.qml
++++ b/modules/bar/BarWrapper.qml
+@@ -28,8 +28,8 @@
+         (content.item as Bar)?.closeTray();
+     }
+ 
+-    function checkPopout(y: real): void {
+-        (content.item as Bar)?.checkPopout(y);
++    function togglePopout(y: real): void {
++        (content.item as Bar)?.togglePopout(y);
+     }
+ 
+     function handleWheel(y: real, angleDelta: point): void {
+--- a/modules/bar/components/TrayItem.qml
++++ b/modules/bar/components/TrayItem.qml
+@@ -12,12 +12,13 @@
+ 
+     required property SystemTrayItem modelData
+ 
+-    acceptedButtons: Qt.LeftButton | Qt.RightButton
++    // Wahrwelt (bar-click-popouts.patch): left click falls through to Interactions and opens the menu
++    acceptedButtons: Qt.MiddleButton | Qt.RightButton
+     implicitWidth: Tokens.font.body.small.pointSize * 2
+     implicitHeight: Tokens.font.body.small.pointSize * 2
+ 
+     onClicked: event => {
+-        if (event.button === Qt.LeftButton)
++        if (event.button === Qt.MiddleButton)
+             modelData.activate();
+         else
+             modelData.secondaryActivate();
+--- a/modules/drawers/Interactions.qml
++++ b/modules/drawers/Interactions.qml
+@@ -64,6 +64,14 @@
+     hoverEnabled: true
+ 
+     onPressed: event => dragStart = Qt.point(event.x, event.y)
++    // Wahrwelt (bar-click-popouts.patch): left click on the bar toggles popouts; ignore drags
++    onClicked: event => {
++        if (event.button !== Qt.LeftButton || popouts.isDetached || event.x >= bar.implicitWidth)
++            return;
++        if (Math.abs(event.x - dragStart.x) >= Config.bar.dragThreshold || Math.abs(event.y - dragStart.y) >= Config.bar.dragThreshold)
++            return;
++        bar.togglePopout(event.y);
++    }
+     onContainsMouseChanged: {
+         if (!containsMouse) {
+             // Only hide if not activated by shortcut
+@@ -237,10 +245,8 @@
+             utilitiesShortcutActive = false;
+         }
+ 
+-        // Show popouts on hover
+-        if (x < bar.implicitWidth) {
+-            bar.checkPopout(y);
+-        } else if ((!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) && !inLeftPanel(panels.popoutsWrapper, x, y)) {
++        // Wahrwelt (bar-click-popouts.patch): popouts open on click (onClicked); hover only closes them
++        if (x >= bar.implicitWidth && (!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) && !inLeftPanel(panels.popoutsWrapper, x, y)) {
+             popouts.hasCurrent = false;
+             bar.closeTray();
+         }

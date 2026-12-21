@@ -76,6 +76,19 @@ Home-конфиг (`modules/home/`) общий для обоих хостов; �
 - Описание API — в пакете Hyprland: `share/hypr/stubs/hl.meta.lua` и пример `share/hypr/hyprland.lua`. Аргументы диспетчеров сверять с исходником нужной версии (`src/config/lua/bindings/LuaBindingsDispatchers.cpp`): неизвестные ключи в таблицах аргументов молча игнорируются.
 - hyprlock переход не затрагивает: у него свой `hyprlock.conf` (hyprlang).
 
+## Caelestia (оболочка: панель, лаунчер, окошки)
+Модуль `modules/home/caelestia/`, оболочка `caelestia-shell` v2.5.0 (вход во `flake.nix`), общий для stem и fluff.
+
+- **`~/.config/caelestia/shell.json` — изменяемый файл, не ссылка в `/nix/store`.** Его засевает `caelestiaSeedShellJson` (`default.nix` → `lib/mutable-seed.py`): если файла нет — пишет эталон из Nix (`bar.nix`, `launcher.nix`, … → `caelestiaShellSettings`) через фильтр jq; если файл есть — **никогда его не меняет**, а прогоняет фильтр только как проверку и падает («ownership collision: existing JSON requires a managed transform»), если фильтр что-то изменил бы. Вместе с ним падает вся активация home-manager.
+  - **Не добавлять в фильтр принудительные присваивания** (`.x.y = false`): на машине, где в файле другое значение, активация упадёт (так было 21.12.2026 с `showOnHover`). Новое значение — в `bar.nix` и др. (для новых файлов) + разово `jq` по существующему `shell.json` на каждой машине, с резервной копией (`shell.json.bak-<дата>`). Писать в тот же файл (`cat tmp > shell.json`), Caelestia перечитывает его сама.
+- **`patches/bar-click-popouts.patch`** (подключён в `default.nix`, `overrideAttrs` → `patches`, рядом с `external-lock.patch`): окошки панели открываются **левым кликом**, а не наведением. Второй клик по тому же значку закрывает, клик по другому переключает; уход курсора с панели и окошка по-прежнему закрывает (клик в окно приложения до Caelestia не доходит, иначе окошко висело бы). Файлы:
+  - `modules/bar/Bar.qml` — `checkPopout(y)` → `togglePopout(y)`: statusIcons (сеть, звук, батарея…) и меню трея; значок `expand_less` свёрнутого трея раскрывает/сворачивает по клику;
+  - `modules/bar/BarWrapper.qml` — проброс `togglePopout`;
+  - `modules/drawers/Interactions.qml` — при движении курсора над панелью ничего не открывается; новый `onClicked` (левая кнопка, сдвиг меньше `Config.bar.dragThreshold` — чтобы перетаскивание не считалось кликом);
+  - `modules/bar/components/TrayItem.qml` — левая кнопка не принимается (клик доходит до `Interactions`), `activate()` — на средней, `secondaryActivate()` — на правой.
+  - activeWindow патч не трогает: у него свой клик при `bar.activeWindow.showOnHover = false` (`bar.nix` + `shell.json`).
+- **Если после обновления Caelestia патч не накладывается** (сборка `caelestia-shell` падает в `patchPhase` с `Hunk … FAILED`): обновить вход, взять исходник новой версии (`nix build .#nixosConfigurations.<хост>.config.home-manager.users.zoroa.programs.caelestia.package.src` или `share/caelestia-shell` старой сборки для сравнения), заново внести те же 4 правки (искать по `checkPopout`, `Show popouts on hover`, `acceptedButtons` в `TrayItem.qml`) и пересоздать патч `diff -ru a b` (заголовки без дат, `--- a/modules/…`). Проверить, не появилась ли в апстриме своя настройка «по клику» — тогда патч убрать. Временно можно просто убрать строку патча из `default.nix` — вернётся открытие по наведению.
+
 ## fluff: гибридная графика (AMD 780M + RTX 3050)
 Цель: всё рисует AMD, RTX спит (D3cold) и включается только для игр через `nvidia-offload`. Всё — в `hosts/fluff/default.nix`, общие модули не тронуты (у stem iGPU нет: i5-12400F).
 

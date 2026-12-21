@@ -122,7 +122,7 @@ _:
     activeWindow = {
       compact = true;
       inverted = false;
-      showOnHover = true;
+      showOnHover = false; # popout by click (see bar-click-popouts.patch)
     };
   };
 }

@@ -21,7 +21,11 @@ let
   # In v2.5.0 lock.enabled only hides the UI. IdleMonitors still grabs
   # the session on logind's Lock signal, racing this host's Hyprlock.
   caelestiaPackage = packages.shell.overrideAttrs (old: {
-    patches = (old.patches or []) ++ [ ./external-lock.patch ];
+    patches = (old.patches or []) ++ [
+      ./external-lock.patch
+      # Bar popouts (status icons, tray menus) open on left click instead of hover.
+      ./patches/bar-click-popouts.patch
+    ];
   });
   caelestiaCliPackage = packages.cli;
 in

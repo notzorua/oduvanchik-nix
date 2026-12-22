@@ -193,9 +193,17 @@
           return 1
         fi
 
-        if ! flakeguard --diff "$dir/flake.lock.bak" "$dir/flake.lock"; then
+        # Коды flakeguard: 0 — чисто, 2 — найдена проблема, 1 — проверка
+        # не удалась. Lock откатываем в обоих случаях: непроверенное — не собираем.
+        local fg=0
+        flakeguard --diff "$dir/flake.lock.bak" "$dir/flake.lock" || fg=$?
+        if (( fg != 0 )); then
           mv "$dir/flake.lock.bak" "$dir/flake.lock"
-          echo "flakeguard: обновление откачено."
+          case $fg in
+            2) echo "flakeguard: найдены признаки repojacking — обновление откачено." >&2 ;;
+            1) echo "flakeguard: проверка не удалась (сеть, API, разбор lock) — обновление откачено, повтори позже." >&2 ;;
+            *) echo "flakeguard: неожиданный код $fg — обновление откачено." >&2 ;;
+          esac
           return 1
         fi
 

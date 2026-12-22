@@ -177,11 +177,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1785835680,
-        "narHash": "sha256-AjVWBJz6MFldg5XHlUqGLlslSR5N75UKckmy9FySTSE=",
+        "lastModified": 1797941420,
+        "narHash": "sha256-++w2Ml/tt3xsNPEM33Vz3YzGLLqZz4k52e/yXCRW1nw=",
         "owner": "notzorua",
         "repo": "flakeguard",
-        "rev": "bcd20621594aa79332bf108fe4a1b2e708014cca",
+        "rev": "b243829b45a48ab23b7efdd5a8cfec99e26eafad",
         "type": "github"
       },
       "original": {

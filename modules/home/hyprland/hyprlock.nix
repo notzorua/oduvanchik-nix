@@ -10,6 +10,10 @@ let
   fallback = ../../../wallpapers/lock/lock.png;
 
   lockState = "${config.xdg.stateHome}/hyprlock";
+  # Colours of the fixed Caelestia scheme (aurora); used by the roseFrost layout below.
+  palette = import ../caelestia/lib/palette.nix { inherit lib; };
+  rgb = name: "rgb(${palette.${name}})";
+  rgba = name: alpha: "rgba(${palette.${name}}${alpha})";
   lockImage = "${lockState}/background";
   lockCollection = "${config.home.homeDirectory}/nixos-configuration/wallpapers/lock";
   lockWallpaper = pkgs.writeShellApplication {
@@ -174,7 +178,7 @@ in
           background = [
             {
               path = lockImage;
-              color = "rgb(201D27)";
+              color = rgb "surface";
               blur_passes = 0;
               brightness = 1.0;
               contrast = 1.0;
@@ -186,10 +190,10 @@ in
               text = "cmd[update:1000] ${pkgs.coreutils}/bin/date '+%H:%M' ";
               font_family = "DejaVu Sans";
               font_size = 120;
-              color = "rgb(FFF1F7)";
+              color = rgb "onSurface";
               shadow_passes = 2;
               shadow_size = 5;
-              shadow_color = "rgba(160E1AF5)";
+              shadow_color = rgba "surfaceContainerLowest" "f5";
               halign = "left";
               valign = "center";
               position = "8%, 8%";
@@ -198,10 +202,10 @@ in
               text = "cmd[update:60000] LC_ALL=C ${pkgs.coreutils}/bin/date '+%A, %-d %B' ";
               font_family = "DejaVu Sans";
               font_size = 19;
-              color = "rgb(D4C5E9)";
+              color = rgb "onSurfaceVariant";
               shadow_passes = 2;
               shadow_size = 4;
-              shadow_color = "rgba(160E1AF5)";
+              shadow_color = rgba "surfaceContainerLowest" "f5";
               halign = "left";
               valign = "center";
               position = "8%, -5%";
@@ -216,12 +220,14 @@ in
               position = "8%, 10%";
               rounding = 12;
               outline_thickness = 1;
-              inner_color = "rgba(241A2ADB)";
-              outer_color = "rgb(F2A9C3) rgb(D4C5E9) 30deg";
+              inner_color = rgba "surfaceContainer" "db";
+              # violet base with the pink tertiary as accent
+              outer_color = "${rgb "primary"} ${rgb "tertiary"} 30deg";
               font_family = "DejaVu Sans";
-              font_color = "rgb(FFF1F7)";
-              check_color = "rgb(D4C5E9)";
-              fail_color = "rgb(F1A2B0)";
+              font_color = rgb "onSurface";
+              check_color = rgb "primary";
+              fail_color = rgb "error";
+              # amber on purpose: Caps Lock must stand out, the palette has no warm colour
               capslock_color = "rgb(E2BD97)";
               dots_size = 0.22;
               dots_spacing = 0.35;

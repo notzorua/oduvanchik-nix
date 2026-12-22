@@ -6,6 +6,16 @@ let
     (builtins.readDir wallpapers);
   scheme = import ./lib/scheme.nix;
   palette = import ./lib/palette.nix { inherit lib; };
+  # Border, group and shadow colours (variables.lua, group.lua) come from the fixed scheme.
+  schemeLua = pkgs.writeText "wahrwelt-scheme.lua" ''
+    return {
+    ${lib.concatStrings (lib.mapAttrsToList (name: value: "\t${name} = \"${value}\",\n") palette)}}
+  '';
+  wahrweltHypr = pkgs.runCommand "wahrwelt-hypr" { } ''
+    cp -r ${./hypr} $out
+    chmod u+w $out
+    cp ${schemeLua} $out/scheme.lua
+  '';
   defaultWallpaper = "wallpaper_jellyfish_separate_4k.jpg";
   startShell = pkgs.writeShellScript "start-caelestia" ''
     export QT_QPA_PLATFORMTHEME=qt6ct QS_ICON_THEME=Papirus-Dark
@@ -50,15 +60,9 @@ in {
   ];
   services.cliphist.enable = true;
 
-  xdg.configFile."hypr/wahrwelt" = {
-    source = ./hypr;
-    recursive = true;
-  };
-  # Border, group and shadow colours (variables.lua, group.lua) come from the fixed scheme.
-  xdg.configFile."hypr/wahrwelt/scheme.lua".text = ''
-    return {
-    ${lib.concatStrings (lib.mapAttrsToList (name: value: "\t${name} = \"${value}\",\n") palette)}}
-  '';
+  # One link to the whole directory, as before: switching to per-file links (recursive)
+  # would make home-manager's checkLinkTargets see files behind the old directory link.
+  xdg.configFile."hypr/wahrwelt".source = wahrweltHypr;
   wayland.windowManager.hyprland.extraLuaFiles.caelestia.content = ''
     require("wahrwelt.appearance")
     require("wahrwelt.keys")(${if host == "fluff" then

@@ -23,7 +23,7 @@ in
 
       ##### Theme #####
       theme = "aurora";
-      background-opacity = if roseFrost then 0.32 else 0.5;
+      background-opacity = if roseFrost then 0.45 else 0.5;
       adjust-cursor-thickness = 1;
 
       mouse-hide-while-typing = false;
@@ -95,7 +95,7 @@ in
       # ANSI colours picked for the terminal, not the scheme's term0-15
       palette = [
         "0=231534"
-        "1=ff6b8b"
+        "1=ffa3b5"
         "2=7fe0b0"
         "3=f5c97a"
         "4=8aa8ff"
@@ -103,7 +103,7 @@ in
         "6=7ad7f0"
         "7=d0bbe8"
 
-        "8=8f6fb5"
+        "8=cbb8ee"
         "9=ff8fa8"
         "10=a3f0c8"
         "11=ffdd9e"

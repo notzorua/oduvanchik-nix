@@ -4,16 +4,39 @@ let
   images = lib.filterAttrs
     (name: kind: kind == "regular" && builtins.match ".*[.](jpg|jpeg|png|webp)" name != null)
     (builtins.readDir wallpapers);
+  scheme = import ./lib/scheme.nix;
+  defaultWallpaper = "wallpaper_jellyfish_separate_4k.jpg";
   startShell = pkgs.writeShellScript "start-caelestia" ''
     export QT_QPA_PLATFORMTHEME=qt6ct QS_ICON_THEME=Papirus-Dark
     unset QT_STYLE_OVERRIDE
     cli=${config.programs.caelestia.cli.package}/bin/caelestia
     state="''${XDG_STATE_HOME:-$HOME/.local/state}/caelestia"
-    if [[ ! -s "$state/scheme.json" ]]; then
-      "$cli" scheme set -n dynamic -v rainbow
+    walls="$HOME/Pictures/Wallpapers"
+
+    # The scheme is fixed in lib/scheme.nix: a scheme picked at runtime lasts until the next start.
+    current=$(${pkgs.jq}/bin/jq -r '[.name, .flavour, .mode] | join("/")' "$state/scheme.json" 2>/dev/null || true)
+    if [[ "$current" != ${lib.escapeShellArg "${scheme.name}/${scheme.flavour}/${scheme.mode}"} ]]; then
+      "$cli" scheme set -n ${scheme.name} -f ${scheme.flavour} -m ${scheme.mode}
     fi
-    if [[ ! -r "$(cat "$state/wallpaper/path.txt" 2>/dev/null)" ]]; then
-      "$cli" wallpaper -f "$HOME/Pictures/Wallpapers/wallpaper_jellyfish_separate_4k.jpg"
+
+    # path.txt must point into ~/Pictures/Wallpapers, not /nix/store: store paths die with
+    # garbage collection. Older CLI builds resolved home-manager symlinks; map them back by name.
+    wall=$(cat "$state/wallpaper/path.txt" 2>/dev/null || true)
+    if [[ "$wall" == /nix/store/* ]]; then
+      name=''${wall##*/}
+      name=''${name#*-}
+      name=''${name#hm_}
+      wall=""
+      for candidate in "$walls"/*; do
+        base=''${candidate##*/}
+        if [[ "$base" == "$name" || "''${base// /}" == "$name" ]]; then
+          wall=$candidate
+          break
+        fi
+      done
+      "$cli" wallpaper -f "''${wall:-$walls/${defaultWallpaper}}"
+    elif [[ ! -r "$wall" ]]; then
+      "$cli" wallpaper -f "$walls/${defaultWallpaper}"
     fi
     exec ${config.programs.caelestia.package}/bin/caelestia-shell -d
   '';

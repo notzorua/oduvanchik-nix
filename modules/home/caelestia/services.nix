@@ -23,7 +23,7 @@ _:
     };
 
     paths = {
-      mediaGif = "root:/assets/bongocat.gif";
+      mediaGif = "root:/assets/kurukuru.gif";
       sessionGif = "root:/assets/kurukuru.gif";
       noNotifsPic = "root:/assets/dino.png";
       lockNoNotifsPic = "root:/assets/dino.png";

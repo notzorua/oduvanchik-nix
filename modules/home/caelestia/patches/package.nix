@@ -49,6 +49,8 @@ let
       # /nix/store, and path.txt would break after garbage collection.
       substituteInPlace src/caelestia/utils/wallpaper.py \
         --replace-fail '    wall = Path(wall).resolve()' '    wall = Path(wall).expanduser().absolute()'
+      # Own scheme: `caelestia scheme set -n aurora -f main -m dark` (lib/scheme.nix).
+      install -Dm644 ${../schemes/aurora-dark.txt} src/caelestia/data/schemes/aurora/main/dark.txt
       test "$(grep -Fxc 'wallpapers_dir: Path = Path.home() / "Pictures" / "Wallpapers"' src/caelestia/utils/paths.py)" -eq 1
       test "$(grep -Fxc 'from caelestia.utils.video_cache import (' src/caelestia/utils/wallpaper.py)" -eq 1
       test "$(grep -Fxc '    return path.is_file() and path.suffix.lower() in VALID_WALLPAPER_EXTENSIONS' src/caelestia/utils/wallpaper.py)" -eq 1

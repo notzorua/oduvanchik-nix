@@ -1,6 +1,7 @@
 {
   config,
   inputs,
+  host,
   pkgs,
   lib,
   ...
@@ -26,6 +27,15 @@ let
       # Bar popouts (status icons, tray menus) open on left click instead of hover.
       ./patches/bar-click-popouts.patch
     ];
+    postPatch = (old.postPatch or "") + lib.optionalString config.caelestiaWindowSwitcher.enable ''
+      mkdir -p modules/windowswitcher
+      cp ${./window-switcher/WindowSwitcher.qml} modules/windowswitcher/WindowSwitcher.qml
+      substituteInPlace shell.qml \
+        --replace-fail 'import "modules/drawers"' 'import "modules/drawers"
+      import "modules/windowswitcher"' \
+        --replace-fail '    Shortcuts {}' '    Shortcuts {}
+          WindowSwitcher {}'
+    '';
   });
   caelestiaCliPackage = packages.cli;
 in
@@ -42,6 +52,12 @@ in
     ./session.nix
     ./utilities.nix
   ];
+
+  options.caelestiaWindowSwitcher.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = host == "stem";
+    description = "Use the Caelestia Alt+Tab carousel in place of the Rofi window switcher.";
+  };
 
   options.caelestiaShellSettings = lib.mkOption {
     type = lib.types.attrsOf lib.types.anything;

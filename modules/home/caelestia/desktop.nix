@@ -36,5 +36,5 @@ in {
       hl.exec_cmd("${startShell}")
       hl.exec_cmd("${config.programs.caelestia.cli.package}/bin/caelestia resizer -d")
     end)
-  '';
+  '' + lib.optionalString config.caelestiaWindowSwitcher.enable (builtins.readFile ./window-switcher/keys.lua);
 }

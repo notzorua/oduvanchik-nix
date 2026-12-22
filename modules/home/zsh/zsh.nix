@@ -185,7 +185,13 @@
       nixupd() {
         local dir=~/nixos-configuration
         cp "$dir/flake.lock" "$dir/flake.lock.bak" || return 1
-        nix flake update --flake "$dir"
+        # Без этой проверки упавшее обновление оставляло lock прежним,
+        # flakeguard сравнивал два одинаковых файла — и собиралось старое.
+        if ! nix flake update --flake "$dir"; then
+          mv "$dir/flake.lock.bak" "$dir/flake.lock"
+          echo "nixupd: nix flake update упал — lock не тронут, сборки не будет." >&2
+          return 1
+        fi
 
         if ! flakeguard --diff "$dir/flake.lock.bak" "$dir/flake.lock"; then
           mv "$dir/flake.lock.bak" "$dir/flake.lock"

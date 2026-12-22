@@ -1,4 +1,8 @@
 { roseFrost, lib, ... }:
+let
+  # Colours of the fixed Caelestia scheme (aurora).
+  palette = import ../caelestia/lib/palette.nix { inherit lib; };
+in
 {
   programs.ghostty = {
     enable = true;
@@ -18,7 +22,7 @@
       ];
 
       ##### Theme #####
-      theme = "gruvbox";
+      theme = "aurora";
       background-opacity = if roseFrost then 0.32 else 0.5;
       adjust-cursor-thickness = 1;
 
@@ -77,49 +81,46 @@
     } // lib.optionalAttrs roseFrost {
       background-blur = true;
       background-opacity-cells = false;
-      foreground = "F6EEE8";
-      cursor-color = "F2A9C3";
-      selection-background = "403052";
-      selection-foreground = "F3EDFF";
     };
 
-    themes.gruvbox = {
-      background = "1d2021";
-      foreground = "fbf1c7";
+    themes.aurora = {
+      background = palette.surface;
+      foreground = palette.onSurface;
 
-      cursor-color = "D5C4A1";
+      cursor-color = palette.primary;
 
-      selection-background = "cell-foreground";
-      selection-foreground = "cell-background";
+      selection-background = palette.secondaryContainer;
+      selection-foreground = palette.onSecondaryContainer;
 
+      # ANSI colours picked for the terminal, not the scheme's term0-15
       palette = [
-        "0=32302f"
-        "1=cc241d"
-        "2=98971a"
-        "3=d79921"
-        "4=458588"
-        "5=b16286"
-        "6=689d6a"
-        "7=ebdbb2"
+        "0=231534"
+        "1=ff6b8b"
+        "2=7fe0b0"
+        "3=f5c97a"
+        "4=8aa8ff"
+        "5=c691ff"
+        "6=7ad7f0"
+        "7=d0bbe8"
 
-        "8=928374"
-        "9=fb4934"
-        "10=b8bb26"
-        "11=fabd2f"
-        "12=83a598"
-        "13=d3869b"
-        "14=8ec07c"
-        "15=fbf1c7"
+        "8=8f6fb5"
+        "9=ff8fa8"
+        "10=a3f0c8"
+        "11=ffdd9e"
+        "12=adc2ff"
+        "13=dcb8ff"
+        "14=a5e8fa"
+        "15=f5ecff"
       ];
     };
   };
 
+  # styles/tabs.css has @name@ placeholders for palette colours.
   xdg.configFile."ghostty/styles/tabs.css".text =
     let
-      css = builtins.readFile ./styles/tabs.css;
+      names = lib.attrNames palette;
     in
-    if roseFrost then
-      lib.replaceStrings [ "#1d2021" "#fbf1c7" "#282828" ] [ "#515151" "#f6eee8" "#4a4a4a" ] css
-    else
-      css;
+    lib.replaceStrings (map (name: "@${name}@") names) (map (name: "#${palette.${name}}") names) (
+      builtins.readFile ./styles/tabs.css
+    );
 }

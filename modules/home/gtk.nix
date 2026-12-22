@@ -65,7 +65,7 @@ in
     };
     iconTheme = {
       name = icon-theme-name;
-      package = pkgs.papirus-icon-theme.override { color = "green"; };
+      package = pkgs.papirus-icon-theme.override { color = "violet"; };
     };
     cursorTheme = {
       name = "Qogir-Light";

@@ -5,6 +5,7 @@ let
     (name: kind: kind == "regular" && builtins.match ".*[.](jpg|jpeg|png|webp)" name != null)
     (builtins.readDir wallpapers);
   scheme = import ./lib/scheme.nix;
+  palette = import ./lib/palette.nix { inherit lib; };
   defaultWallpaper = "wallpaper_jellyfish_separate_4k.jpg";
   startShell = pkgs.writeShellScript "start-caelestia" ''
     export QT_QPA_PLATFORMTHEME=qt6ct QS_ICON_THEME=Papirus-Dark
@@ -49,7 +50,15 @@ in {
   ];
   services.cliphist.enable = true;
 
-  xdg.configFile."hypr/wahrwelt".source = ./hypr;
+  xdg.configFile."hypr/wahrwelt" = {
+    source = ./hypr;
+    recursive = true;
+  };
+  # Border, group and shadow colours (variables.lua, group.lua) come from the fixed scheme.
+  xdg.configFile."hypr/wahrwelt/scheme.lua".text = ''
+    return {
+    ${lib.concatStrings (lib.mapAttrsToList (name: value: "\t${name} = \"${value}\",\n") palette)}}
+  '';
   wayland.windowManager.hyprland.extraLuaFiles.caelestia.content = ''
     require("wahrwelt.appearance")
     require("wahrwelt.keys")(${if host == "fluff" then

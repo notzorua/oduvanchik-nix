@@ -1,27 +1,30 @@
 { lib, pkgs, roseFrost, ... }:
 let
-  gtk-theme-name = "Colloid-Green-Dark-Gruvbox";
+  # Name checked against the built package (share/themes).
+  gtk-theme-name = "Colloid-Purple-Dark";
   gtk-theme = pkgs.colloid-gtk-theme.override {
     colorVariants = [ "dark" ];
-    themeVariants = [ "green" ];
+    themeVariants = [ "purple" ];
     tweaks = [
-      "gruvbox"
       "rimless"
       "float"
     ];
   };
+  # Colours of the fixed Caelestia scheme (aurora): violet base, pink tertiary as accent.
+  palette = import ./caelestia/lib/palette.nix { inherit lib; };
+  c = name: "#${palette.${name}}";
   icon-theme-name = "Papirus-Dark";
   dialogColors = ''
     dialog, messagedialog {
-      background-color: #2b2030;
-      color: #f6eee8;
+      background-color: ${c "surfaceContainer"};
+      color: ${c "onSurface"};
     }
 
     dialog button.suggested-action,
     messagedialog button.suggested-action {
-      background-color: #f2a9c3;
+      background-color: ${c "tertiary"};
       background-image: none;
-      color: #351f2b;
+      color: ${c "onTertiary"};
     }
   '';
   selectionColors = ''
@@ -30,9 +33,9 @@ let
     row:selected:hover,
     treeview.view:selected,
     treeview.view:selected:hover {
-      background-color: #403052;
+      background-color: ${c "secondaryContainer"};
       background-image: none;
-      color: #f3edff;
+      color: ${c "onSecondaryContainer"};
     }
   '';
 in
@@ -73,18 +76,18 @@ in
     gtk3 = {
       extraCss = lib.optionalString roseFrost (dialogColors + selectionColors + ''
         menu, .menu, popover.background {
-          background-color: #3e2d46;
-          color: #f6eee8;
+          background-color: ${c "surfaceContainerHigh"};
+          color: ${c "onSurface"};
         }
 
         menuitem:hover {
-          background-color: #30263f;
-          color: #f3edff;
+          background-color: ${c "surfaceContainerHighest"};
+          color: ${c "onSurface"};
         }
 
         menuitem:selected {
-          background-color: #403052;
-          color: #f3edff;
+          background-color: ${c "secondaryContainer"};
+          color: ${c "onSecondaryContainer"};
         }
       '');
       extraConfig = {
@@ -95,22 +98,22 @@ in
     gtk4 = {
       extraCss = lib.optionalString roseFrost (dialogColors + selectionColors + ''
         popover contents {
-          background-color: #3e2d46;
-          color: #f6eee8;
+          background-color: ${c "surfaceContainerHigh"};
+          color: ${c "onSurface"};
         }
 
         popover modelbutton:hover {
-          background-color: #30263f;
-          color: #f3edff;
+          background-color: ${c "surfaceContainerHighest"};
+          color: ${c "onSurface"};
         }
 
         popover modelbutton:selected,
         listview row:selected,
         columnview row:selected,
         gridview child:selected {
-          background-color: #403052;
+          background-color: ${c "secondaryContainer"};
           background-image: none;
-          color: #f3edff;
+          color: ${c "onSecondaryContainer"};
         }
       '');
       theme = {

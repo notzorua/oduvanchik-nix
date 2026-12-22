@@ -56,8 +56,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     zen-browser.url = "github:0xc000022070/zen-browser-flake/beta";
-    # steam interface
-    millennium.url = "github:SteamClientHomebrew/Millennium?dir=packages/nix";
     #nixvim.url = "github:dc-tec/nixvim";
     #grub theme
     grubshin-bootpact.url = "github:max-ishere/grubshin-bootpact";

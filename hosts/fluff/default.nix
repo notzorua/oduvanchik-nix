@@ -141,8 +141,8 @@
     enable = true;
 };
 
-  # Временно: обычный Steam без Millennium. На fluff millennium-typescript-bun-deps
-  # даёт hash mismatch (недетерминированный FOD, github.com/SteamClientHomebrew/Millennium/issues/934).
-  # Убрать, когда #934 исправят, или перенести готовый путь со stem (nix copy через флешку).
+  # Временно: обычный Steam без Millennium. Раньше (flake Millennium) на fluff
+  # millennium-typescript-bun-deps давал hash mismatch (github.com/SteamClientHomebrew/Millennium/issues/934).
+  # Теперь Millennium из nixpkgs (pkgs.steamWithMillennium) — проверить на fluff отдельно, потом убрать.
   programs.steam.package = lib.mkForce pkgs.steam;
 }

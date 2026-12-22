@@ -6,8 +6,9 @@
       gamescopeSession.enable = true;
       extraCompatPackages = [ pkgs.proton-ge-bin ];
       
-      # Временно используем стандартный Steam, чтобы исключить влияние Millennium
-      package = pkgs.millennium-steam;
+      # Steam с Millennium (темы/плагины). Пакет из nixpkgs: flake из репозитория
+      # Millennium (packages/nix) удалён, см. docs.steambrew.app.
+      package = pkgs.steamWithMillennium;
     };
 
     gamescope = {

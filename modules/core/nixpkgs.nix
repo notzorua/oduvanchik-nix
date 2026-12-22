@@ -11,7 +11,6 @@
         })
       )
       inputs.nur.overlays.default
-      inputs.millennium.overlays.default
 
       # ВРЕМЕННО: scooter 0.10.0 не собирается — onig_sys ищет системный oniguruma
       # через pkg-config (RUSTONIG_SYSTEM_LIBONIG), а pkg-config в derivation нет.

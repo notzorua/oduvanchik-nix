@@ -42,8 +42,9 @@
   # RTX 3050 — только по запросу: nvidia-offload <программа>.
   # Только для fluff: у stem (i5-12400F) встроенной графики нет.
   hardware.nvidia = {
-    # Временно: 620.85.02 не даёт RTX спать (15 → 25 Вт от батареи). Попробовать следующую версию
-    # и убрать закрепление. Хеши — из nixpkgs 2786a2a7. mkForce: в общем hardware.nix стоит stable.
+    # Закреплено: с 620.85.02 RTX не спит — ~24 Вт от батареи, с 595.112.07 на том же ядре 7.3.9 —
+    # 11–13 Вт (25.12.2026). Снять после версии новее 620.85.02 (CLAUDE.md, «Открытые задачи»).
+    # Хеши — из nixpkgs 2786a2a7. mkForce: в общем hardware.nix стоит stable.
     package = lib.mkForce (
       config.boot.kernelPackages.nvidiaPackages.mkDriver {
         version = "595.112.07";

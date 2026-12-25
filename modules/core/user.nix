@@ -34,6 +34,7 @@
       "wheel"
       "input"
       "plugdev"
+      "docker"
     ];
     shell = pkgs.zsh;
   };

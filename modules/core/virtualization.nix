@@ -24,6 +24,13 @@
       };
     };
     spiceUSBRedirection.enable = true;
+    # Docker на обоих хостах. enableOnBoot = false: служба не висит с загрузки (ноутбук от
+    # батареи), а запускается сама при первом обращении к /run/docker.sock. Группа docker
+    # для пользователя — в user.nix (по сути права root).
+    docker = {
+      enable = true;
+      enableOnBoot = false;
+    };
   };
   services.spice-vdagentd.enable = true;
 }

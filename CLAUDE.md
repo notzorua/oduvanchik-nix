@@ -120,6 +120,8 @@ Home-конфиг (`modules/home/`) общий для обоих хостов; �
   - Профиль — только при старте сеанса и при смене питания: выбранный руками в меню профиль служба не сбрасывает. На `configreloaded` (Hyprland перечитал конфиг, `monitors.lua` от nwg-displays вернул 144 Гц) — только частота.
   - Только eDP-1: разрешение, положение, масштаб, VRR берутся текущие, меняется лишь частота; внешний монитор не трогается, выключенный eDP-1 пропускается.
   - Отдельная служба, `Restart=on-failure` (не больше 5 раз за минуту): упала — сеанс работает как обычно. После перезапуска профиль не сбрасывается, если питание не менялось (последнее состояние — `$XDG_RUNTIME_DIR/power-source-<сеанс Hyprland>`). Журнал: `journalctl --user -u power-source`.
+- **Предел зарядки 80 %** — служба `asusd-charge-limit` (`hosts/fluff/default.nix`) при каждой загрузке: `asusctl battery limit 80`. Не через `services.asusd.asusdConfig`: опция заменила бы весь `/etc/asusd/asusd.ron`, а asusd пишет туда своё состояние. Изменённый руками предел после перезагрузки снова 80 %.
+  - **`charge-full`** (алиас, только fluff, без `sudo`) — разово зарядить до 100 % (`asusctl battery oneshot`): asusd дозарядит и сам вернёт 80 %. Проверка: `asusctl battery info`, `cat /sys/class/power_supply/BAT1/charge_control_end_threshold`.
 - **Почему не автосмена asusd:** asusd и power-profiles-daemon оба пишут `platform_profile` и EPP и перебивали бы друг друга. `preStart` у `power-profiles-daemon` (`hosts/fluff/default.nix`, с 03.12.2026) выключает в asusd `ChangePlatformProfileOnAc/OnBattery` и `PlatformProfileLinkedEpp`; профилем управляет только ppd, у asusd — зарядка, подсветка, вентиляторы.
 
 ## Баг Aquamarine #383 (stem)

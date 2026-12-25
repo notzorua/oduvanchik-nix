@@ -1,4 +1,4 @@
-{ ... }:
+{ host, lib, ... }:
 {
   programs.zsh = {
     shellAliases = {
@@ -46,6 +46,10 @@
       warpup = "sudo systemctl start amneziawg-awg0";
       warpdown = "sudo systemctl stop amneziawg-awg0";
       warpstat = "curl -s https://www.cloudflare.com/cdn-cgi/trace | grep -E 'warp=|ip='";
+    }
+    // lib.optionalAttrs (host == "fluff") {
+      # Разово зарядить до 100 %: asusd дозарядит и сам вернёт предел 80 % (hosts/fluff/default.nix).
+      charge-full = "asusctl battery oneshot && asusctl battery info";
     };
   };
 }

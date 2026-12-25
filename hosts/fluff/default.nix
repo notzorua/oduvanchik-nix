@@ -153,7 +153,24 @@
 
   services.asusd = {
     enable = true;
-};
+  };
+
+  # Предел зарядки 80 % — бережёт батарею, когда ноутбук подолгу в розетке. Ставится при каждой
+  # загрузке: asusd хранит предел в /etc/asusd/asusd.ron, но опция asusdConfig заменила бы весь
+  # файл, а asusd пишет туда своё состояние (в том числе для разовой зарядки). Разово до 100 % —
+  # алиас charge-full (asusctl battery oneshot): asusd дозарядит и сам вернёт 80 %.
+  # Предел, изменённый руками, после перезагрузки снова станет 80 %.
+  systemd.services.asusd-charge-limit = {
+    description = "Предел зарядки батареи 80 %";
+    # asusd — Type=dbus: After ждёт, пока он появится на шине
+    requires = [ "asusd.service" ];
+    after = [ "asusd.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${lib.getExe' config.services.asusd.package "asusctl"} battery limit 80";
+    };
+  };
 
   # Временно: обычный Steam без Millennium. Раньше (flake Millennium) на fluff
   # millennium-typescript-bun-deps давал hash mismatch (github.com/SteamClientHomebrew/Millennium/issues/934).

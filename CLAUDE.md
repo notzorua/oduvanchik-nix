@@ -115,6 +115,13 @@ Home-конфиг (`modules/home/`) общий для обоих хостов; �
 
 **Откат** — по шагам, коммитами (новые сверху): «fluff: nvidia-offload — SDL через X11…» — переменные SDL; `798955f` — `modeset=0` (если откатывать его, SDL в скрипте можно оставить или убрать: с `modeset=1` offload работает и на Wayland); `19a6203` — переменные EGL/Vulkan и свой `nvidia-offload`; `092dfdb` — `AQ_DRM_DEVICES`/udev; `fd5e9aa` — prime offload. `git revert <коммит>` → `nh os boot .` → перезагрузка; в GRUB остаётся прежнее поколение.
 
+## fluff: питание
+- **Служба `power-source`** (`modules/home/power-source.nix`, пользовательская служба systemd, только fluff): от батареи — профиль `power-saver` и eDP-1 60 Гц, от розетки — `balanced` и 144 Гц.
+  - Профиль — только при старте сеанса и при смене питания: выбранный руками в меню профиль служба не сбрасывает. На `configreloaded` (Hyprland перечитал конфиг, `monitors.lua` от nwg-displays вернул 144 Гц) — только частота.
+  - Только eDP-1: разрешение, положение, масштаб, VRR берутся текущие, меняется лишь частота; внешний монитор не трогается, выключенный eDP-1 пропускается.
+  - Отдельная служба, `Restart=on-failure` (не больше 5 раз за минуту): упала — сеанс работает как обычно. После перезапуска профиль не сбрасывается, если питание не менялось (последнее состояние — `$XDG_RUNTIME_DIR/power-source-<сеанс Hyprland>`). Журнал: `journalctl --user -u power-source`.
+- **Почему не автосмена asusd:** asusd и power-profiles-daemon оба пишут `platform_profile` и EPP и перебивали бы друг друга. `preStart` у `power-profiles-daemon` (`hosts/fluff/default.nix`, с 03.12.2026) выключает в asusd `ChangePlatformProfileOnAc/OnBattery` и `PlatformProfileLinkedEpp`; профилем управляет только ppd, у asusd — зарядка, подсветка, вентиляторы.
+
 ## Баг Aquamarine #383 (stem)
 При выходе из Hyprland на stem Aquamarine падает (SIGSEGV в `flushAsyncCommitEvents()`), KMS остаётся в плохом состоянии, и LightDM-greeter (X11, NVIDIA) зависает — экран замирает. Исправлено upstream коммитом `fc77bd5`, в релизе ещё нет (у нас Aquamarine 0.15.1, ждём 0.15.2).
 - **Не выходить из Hyprland в greeter.** Если случилось: `Ctrl+Alt+F3` → `sudo systemctl restart display-manager`; нет консоли — кнопка питания.
@@ -174,7 +181,7 @@ services.greetd =
 
 ## Открытые задачи
 1. **fluff**: установлен и загружается (хост переименован desktop→stem, fluff добавлен, `services.asusd` для подсветки клавиатуры настроен). Осталось: раскомментировать `./spicetify.nix` (`modules/home/default.nix`), настроить Throne постоянно (`programs.throne`), докачать C#-расширение VSCodium (вместо `discord-canary` теперь `vesktop` из кэша — canary качался с заблокированного discordapp.net), донастроить ноут (батарея/tlp, Wi-Fi, тачпад, разрешение в Hyprland).
-2. **fluff переведён на Hyprland на Lua.** Осталось проверить `monitor-watcher.sh` на зацикливание: он реагирует на событие `configreloaded`, а `hyprctl eval 'hl.monitor(…)'` не должен вызывать его снова (иначе зациклится).
+2. **fluff: проверить службу `power-source` после switch** (раздел «fluff: питание»). Прежнего `monitor-watcher.sh` в репозитории нет; петли не будет — `hyprctl eval 'hl.monitor(…)'` не вызывает `configreloaded` (проверено 25.12.2026). Проверить: `systemctl --user status power-source`; выдернуть зарядку → `powerprofilesctl get` = `power-saver`, `hyprctl monitors` у eDP-1 = 60 Гц; вставить → `balanced`, 144 Гц; выбрать профиль в меню и сделать `hyprctl reload` → профиль остался, частота по питанию; при внешнем мониторе он не меняется.
 3. **DaVinci Resolve** закомментирован в `modules/core/davinchi.nix` — ждёт PR nixpkgs #562336 (фикс хеша).
 4. ~~`gemini-cli` / `gemini-cli-bin` убраны из конфига~~ (сделано).
 5. Перегенерировать приватный ключ WARP (засвечен ранее).

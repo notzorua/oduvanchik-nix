@@ -116,11 +116,10 @@ Home-конфиг (`modules/home/`) общий для обоих хостов; �
 **Откат** — по шагам, коммитами (новые сверху): «fluff: nvidia-offload — SDL через X11…» — переменные SDL; `798955f` — `modeset=0` (если откатывать его, SDL в скрипте можно оставить или убрать: с `modeset=1` offload работает и на Wayland); `19a6203` — переменные EGL/Vulkan и свой `nvidia-offload`; `092dfdb` — `AQ_DRM_DEVICES`/udev; `fd5e9aa` — prime offload. `git revert <коммит>` → `nh os boot .` → перезагрузка; в GRUB остаётся прежнее поколение.
 
 ## fluff: питание
-- **Служба `power-source`** (`modules/home/power-source.nix`, пользовательская служба systemd, только fluff): от батареи — профиль `power-saver` и eDP-1 60 Гц, от розетки — `balanced` и 144 Гц.
-  - Профиль — только при старте сеанса и при смене питания: выбранный руками в меню профиль служба не сбрасывает. На `configreloaded` (Hyprland перечитал конфиг, `monitors.lua` от nwg-displays вернул 144 Гц) — только частота.
-  - При смене 60/144 Гц экран гаснет примерно на секунду — смена режима матрицы, так и должно быть.
-  - Только eDP-1: разрешение, положение, масштаб, VRR берутся текущие, меняется лишь частота; внешний монитор не трогается, выключенный eDP-1 пропускается.
+- **Служба `power-source`** (`modules/home/power-source.nix`, пользовательская служба systemd, только fluff): от батареи — профиль `power-saver`, от розетки — `balanced`.
+  - Профиль — только при старте сеанса и при смене питания: выбранный руками в меню профиль служба не сбрасывает.
   - Отдельная служба, `Restart=on-failure` (не больше 5 раз за минуту): упала — сеанс работает как обычно. После перезапуска профиль не сбрасывается, если питание не менялось (последнее состояние — `$XDG_RUNTIME_DIR/power-source-<сеанс Hyprland>`). Журнал: `journalctl --user -u power-source`.
+- **Частоту экрана не меняем, всегда 144 Гц** (`monitors.lua` от nwg-displays). Замер 25.12.2026 от батареи в простое, `power-saver`, по 3 минуты, замеры раз в 5 с: 60 Гц — 10,19 Вт, 144 Гц — 10,34 Вт; разница 0,15 Вт меньше разброса (±0,9 Вт). Смена частоты была в `power-source` (60 Гц от батареи) и убрана; при переключении экран к тому же гас на секунду.
 - **Предел зарядки 80 %** — служба `asusd-charge-limit` (`hosts/fluff/default.nix`) при каждой загрузке: `asusctl battery limit 80`. Не через `services.asusd.asusdConfig`: опция заменила бы весь `/etc/asusd/asusd.ron`, а asusd пишет туда своё состояние. Изменённый руками предел после перезагрузки снова 80 %.
   - **`charge-full`** (алиас, только fluff, без `sudo`) — разово зарядить до 100 % (`asusctl battery oneshot`): asusd дозарядит и сам вернёт 80 %. Проверка: `asusctl battery info`, `cat /sys/class/power_supply/BAT1/charge_control_end_threshold`.
 - **Почему не автосмена asusd:** asusd и power-profiles-daemon оба пишут `platform_profile` и EPP и перебивали бы друг друга. `preStart` у `power-profiles-daemon` (`hosts/fluff/default.nix`, с 03.12.2026) выключает в asusd `ChangePlatformProfileOnAc/OnBattery` и `PlatformProfileLinkedEpp`; профилем управляет только ppd, у asusd — зарядка, подсветка, вентиляторы.
@@ -184,7 +183,7 @@ services.greetd =
 
 ## Открытые задачи
 1. **fluff**: установлен и загружается (хост переименован desktop→stem, fluff добавлен, `services.asusd` для подсветки клавиатуры настроен). Осталось: раскомментировать `./spicetify.nix` (`modules/home/default.nix`), настроить Throne постоянно (`programs.throne`), докачать C#-расширение VSCodium (вместо `discord-canary` теперь `vesktop` из кэша — canary качался с заблокированного discordapp.net), донастроить ноут (батарея/tlp, Wi-Fi, тачпад, разрешение в Hyprland).
-2. ~~**fluff: проверить службу `power-source` после switch**~~ (проверено 25.12.2026, автопереключение работает; раздел «fluff: питание»). При смене 60/144 Гц экран гаснет примерно на секунду — это смена режима матрицы, не сбой. Петли нет: `hyprctl eval 'hl.monitor(…)'` не вызывает `configreloaded`.
+2. ~~**fluff: проверить службу `power-source` после switch**~~ (проверено 25.12.2026, автопереключение профиля работает; раздел «fluff: питание»). Смену частоты экрана из службы убрали: выигрыш 60 Гц в простое — 0,15 Вт, в пределах шума.
 3. **DaVinci Resolve** закомментирован в `modules/core/davinchi.nix` — ждёт PR nixpkgs #562336 (фикс хеша).
 4. ~~`gemini-cli` / `gemini-cli-bin` убраны из конфига~~ (сделано).
 5. ~~Перегенерировать приватный ключ WARP (засвечен ранее)~~ (больше не нужно).

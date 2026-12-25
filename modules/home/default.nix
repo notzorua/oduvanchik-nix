@@ -24,7 +24,7 @@
     ./obsidian.nix
     ./p10k/p10k.nix
     ./packages                        # other packages
-    ./power-source.nix                # fluff: профиль и частота экрана по питанию
+    ./power-source.nix                # fluff: профиль питания по батарее и розетке
     ./retroarch.nix  
     ./rofi/rofi.nix                   # launcher
     ./../../scripts/scripts.nix       # personal scripts

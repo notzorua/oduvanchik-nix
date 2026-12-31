@@ -21,13 +21,20 @@ let
   shellJson = pkgs.writeText "caelestia-shell.json" (builtins.toJSON shellSettings);
   # In v2.5.0 lock.enabled only hides the UI. IdleMonitors still grabs
   # the session on logind's Lock signal, racing this host's Hyprlock.
+  fluffLight = pkgs.writeShellScript "fluff-light" (
+    "export PATH=${lib.makeBinPath [ pkgs.brightnessctl pkgs.asusctl ]}:$PATH\n"
+    + builtins.readFile ./patches/fluff-light.sh
+  );
   caelestiaPackage = packages.shell.overrideAttrs (old: {
     patches = (old.patches or []) ++ [
       ./external-lock.patch
       # Bar popouts (status icons, tray menus) open on left click instead of hover.
       ./patches/bar-click-popouts.patch
-    ];
-    postPatch = (old.postPatch or "") + lib.optionalString config.caelestiaWindowSwitcher.enable ''
+    ] ++ lib.optional (host == "fluff") ./patches/brightness-control.patch;
+    postPatch = (old.postPatch or "") + lib.optionalString (host == "fluff") ''
+      substituteInPlace modules/bar/popouts/PopoutState.qml \
+        --replace-fail '__FLUFF_LIGHT__' '${fluffLight}'
+    '' + lib.optionalString config.caelestiaWindowSwitcher.enable ''
       mkdir -p modules/windowswitcher
       cp ${./window-switcher/WindowSwitcher.qml} modules/windowswitcher/WindowSwitcher.qml
       substituteInPlace shell.qml \

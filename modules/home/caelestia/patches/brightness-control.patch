@@ -1,0 +1,285 @@
+diff --git a/modules/bar/Bar.qml b/modules/bar/Bar.qml
+index fa35db4..6b7dc7f 100644
+--- a/modules/bar/Bar.qml
++++ b/modules/bar/Bar.qml
+@@ -79,8 +79,18 @@ ColumnLayout {
+         // activeWindow has its own click handler (bar.activeWindow.showOnHover = false)
+     }
+ 
+-    function handleWheel(y: real, angleDelta: point): void {
++    function handleWheel(y: real, angleDelta: point, shiftHeld: bool): void {
+         const ch = childAt(width / 2, y) as EntryWrapper;
++        if (ch?.entryId === "statusIcons") {
++            const items = (ch.item as StatusIcons).items;
++            const icon = items.childAt(items.width / 2, mapToItem(items, 0, y).y);
++            if (icon?.name === "flufflight") {
++                const direction = Math.sign(angleDelta.y || angleDelta.x);
++                if (direction)
++                    popouts.lightState.submit(shiftHeld ? "keysStep" : "screenStep", String(direction * (shiftHeld ? 1 : 5)));
++                return;
++            }
++        }
+         if (ch?.entryId === "workspaces" && Config.bar.scrollActions.workspaces) {
+             // Workspace scroll
+             const mon = Hypr.monitorFor(screen);
+diff --git a/modules/bar/BarWrapper.qml b/modules/bar/BarWrapper.qml
+index 9a3de6b..b772fac 100644
+--- a/modules/bar/BarWrapper.qml
++++ b/modules/bar/BarWrapper.qml
+@@ -32,8 +32,8 @@ Item {
+         (content.item as Bar)?.togglePopout(y);
+     }
+ 
+-    function handleWheel(y: real, angleDelta: point): void {
+-        (content.item as Bar)?.handleWheel(y, angleDelta);
++    function handleWheel(y: real, angleDelta: point, shiftHeld: bool): void {
++        (content.item as Bar)?.handleWheel(y, angleDelta, shiftHeld);
+     }
+ 
+     clip: true
+diff --git a/modules/bar/components/StatusIcons.qml b/modules/bar/components/StatusIcons.qml
+index 90ad09b..cc1990a 100644
+--- a/modules/bar/components/StatusIcons.qml
++++ b/modules/bar/components/StatusIcons.qml
+@@ -61,7 +61,12 @@ StyledRect {
+             model: ScriptModel {
+                 id: model
+ 
+-                values: root.Config.bar.statusIcons.values.filter(e => e.enabled)
++                values: {
++                    const icons = root.Config.bar.statusIcons.values.filter(e => e.enabled);
++                    const i = icons.findIndex(e => e.id === "battery");
++                    icons.splice(i < 0 ? icons.length : i, 0, { id: "flufflight", enabled: true });
++                    return icons;
++                }
+             }
+ 
+             DelegateChooser {
+@@ -134,6 +139,17 @@ StyledRect {
+                         }
+                     }
+                 }
++                DelegateChoice {
++                    roleValue: "flufflight"
++                    delegate: EntryWrapper {
++                        MaterialIcon {
++                            text: "light_mode"
++                            color: root.colour
++                            fontStyle: Tokens.font.icon.medium
++                            fill: 1
++                        }
++                    }
++                }
+                 DelegateChoice {
+                     roleValue: "battery"
+                     delegate: EntryWrapper {
+diff --git a/modules/bar/popouts/Content.qml b/modules/bar/popouts/Content.qml
+index 2ba14cd..554fc04 100644
+--- a/modules/bar/popouts/Content.qml
++++ b/modules/bar/popouts/Content.qml
+@@ -2,6 +2,8 @@ pragma ComponentBehavior: Bound
+ 
+ import "./kblayout"
+ import QtQuick
++import QtQuick.Layouts
++import qs.components.controls
+ import Quickshell
+ import Quickshell.Services.SystemTray
+ import Caelestia.Config
+@@ -102,6 +104,89 @@ Item {
+             }
+         }
+ 
++        Popout {
++            name: "flufflight"
++            sourceComponent: ColumnLayout {
++                id: controls
++                readonly property PopoutState device: root.popouts
++                spacing: Tokens.spacing.medium
++
++                RowLayout {
++                    Layout.fillWidth: true
++                    StyledText { text: "Screen brightness" }
++                    Item { Layout.fillWidth: true }
++                    StyledText {
++                        color: Colours.palette.m3primary
++                        text: screenSlider.dragging ? Math.round(5 + screenSlider.pos * 95) + "%" :
++                            controls.device.displayLevel < 0 ? "—" : controls.device.displayLevel + "%"
++                    }
++                }
++                StyledSlider {
++                    id: screenSlider
++                    Layout.preferredWidth: Math.max(280, Tokens.sizes.bar.audioWidth)
++                    Layout.fillWidth: true
++                    Layout.preferredHeight: 24
++                    enabled: controls.device.displayLevel >= 0
++                    value: Math.max(0, (controls.device.displayLevel - 5) / 95)
++                    onInteraction: v => controls.device.submit("screen", String(Math.round(5 + 95 * v)))
++                }
++                RowLayout {
++                    Layout.fillWidth: true
++                    StyledText { text: "Keyboard backlight" }
++                    Item { Layout.fillWidth: true }
++                    StyledText {
++                        color: Colours.palette.m3primary
++                        text: keySlider.dragging ? Math.round(keySlider.pos * 3) + "/3" :
++                            controls.device.keyLevel < 0 ? "—" : controls.device.keyLevel + "/3"
++                    }
++                }
++                StyledSlider {
++                    id: keySlider
++                    Layout.fillWidth: true
++                    Layout.preferredHeight: 24
++                    enabled: controls.device.keyLevel >= 0
++                    value: Math.max(0, controls.device.keyLevel / 3)
++                    stepSize: 1 / 3
++                    onInteraction: v => controls.device.submit("keys", String(Math.round(v * 3)))
++                }
++                StyledRect {
++                    Layout.fillWidth: true
++                    implicitHeight: 1
++                    color: Colours.palette.m3outlineVariant
++                }
++                RowLayout {
++                    Layout.fillWidth: true
++                    StyledText { text: "Charge limit" }
++                    Item { Layout.fillWidth: true }
++                    StyledText {
++                        color: Colours.palette.m3primary
++                        text: controls.device.chargeLevel < 0 ? "—" : controls.device.chargeLevel + "%"
++                    }
++                }
++                RowLayout {
++                    Layout.fillWidth: true
++                    spacing: Tokens.spacing.small
++                    Repeater {
++                        model: [80, 90, 100]
++                        TextButton {
++                            required property int modelData
++                            Layout.fillWidth: true
++                            text: modelData + "%"
++                            disabled: controls.device.chargeLevel < 0 || controls.device.operation === "charge"
++                            inactiveColour: controls.device.chargeLevel === modelData ? Colours.palette.m3primary : Colours.palette.m3secondaryContainer
++                            inactiveOnColour: controls.device.chargeLevel === modelData ? Colours.palette.m3onPrimary : Colours.palette.m3onSecondaryContainer
++                            onClicked: controls.device.submit("charge", String(modelData))
++                        }
++                    }
++                }
++                StyledText {
++                    visible: text.length > 0
++                    color: Colours.palette.m3error
++                    text: controls.device.lightError
++                }
++            }
++        }
++
+         Popout {
+             name: "battery"
+             sourceComponent: Battery {}
+diff --git a/modules/bar/popouts/PopoutState.qml b/modules/bar/popouts/PopoutState.qml
+index 6be8169..83bf94e 100644
+--- a/modules/bar/popouts/PopoutState.qml
++++ b/modules/bar/popouts/PopoutState.qml
+@@ -1,6 +1,77 @@
+ import QtQuick
++import Quickshell.Io
+ 
+ QtObject {
++    id: state
++    property int displayLevel: -1
++    property int keyLevel: -1
++    property int chargeLevel: -1
++    property string lightError: ""
++    property var jobs: []
++    property string operation: ""
++    readonly property bool lightOpen: hasCurrent && currentName === "flufflight"
++
++    function submit(op: string, value: string): void {
++        if (op === "read" && (operation || jobs.length))
++            return;
++        const last = jobs[jobs.length - 1];
++        if (last && last[0] === op && op !== "charge") {
++            last[1] = op.endsWith("Step") ? String(Number(last[1]) + Number(value)) : value;
++        } else {
++            jobs.push([op, value]);
++        }
++        if (!operation && !delay.running)
++            runNext();
++    }
++
++    function runNext(): void {
++        if (!jobs.length || operation)
++            return;
++        const job = jobs.shift();
++        operation = job[0];
++        if (operation !== "read")
++            lightError = "";
++        helper.command = ["__FLUFF_LIGHT__", operation, job[1]];
++        helper.running = true;
++    }
++
++    onLightOpenChanged: {
++        if (lightOpen)
++            submit("read", "");
++    }
++
++    readonly property Timer refresh: Timer {
++        interval: 1200
++        repeat: true
++        running: state.lightOpen
++        onTriggered: state.submit("read", "")
++    }
++
++    readonly property Timer delay: Timer {
++        interval: 65
++        onTriggered: state.runNext()
++    }
++
++    readonly property Process helper: Process {
++        stdout: StdioCollector {
++            onStreamFinished: {
++                const values = text.trim().split(/\s+/).map(Number);
++                if (values.length === 3 && values.every(v => Number.isFinite(v))) {
++                    state.displayLevel = values[0];
++                    state.keyLevel = values[1];
++                    state.chargeLevel = values[2];
++                }
++            }
++        }
++        onExited: code => {
++            if (code !== 0) {
++                state.lightError = state.operation === "charge" ? "Could not set charge limit" : "Brightness control failed";
++                console.warn("fluff-light", state.operation, code);
++            }
++            state.operation = "";
++            state.delay.restart();
++        }
++    }
+     property string currentName
+     property bool hasCurrent
+ 
+diff --git a/modules/bar/popouts/Wrapper.qml b/modules/bar/popouts/Wrapper.qml
+index c0772e6..029512e 100644
+--- a/modules/bar/popouts/Wrapper.qml
++++ b/modules/bar/popouts/Wrapper.qml
+@@ -25,6 +25,7 @@ Item {
+     readonly property Item current: (content.item as Content)?.current ?? null
+     readonly property bool isDetached: detachedMode.length > 0
+ 
++    readonly property alias lightState: popoutState
+     property alias currentName: popoutState.currentName
+     property alias hasCurrent: popoutState.hasCurrent
+     property real currentCenter
+diff --git a/modules/drawers/Interactions.qml b/modules/drawers/Interactions.qml
+index d0924de..8ac6cd8 100644
+--- a/modules/drawers/Interactions.qml
++++ b/modules/drawers/Interactions.qml
+@@ -55,7 +55,7 @@ CustomMouseArea {
+         if (fullscreen)
+             return;
+         if (event.x < bar.implicitWidth) {
+-            bar.handleWheel(event.y, event.angleDelta);
++            bar.handleWheel(event.y, event.angleDelta, (event.modifiers & Qt.ShiftModifier) !== 0);
+         }
+     }
+ 

@@ -1,6 +1,6 @@
-{ config, ... }:
+{ config, lib, host, ... }:
 {
-  fileSystems."/mnt/additional" = {
+  fileSystems."/mnt/additional" = lib.mkIf (host == "stem") {
     device = "/dev/disk/by-uuid/B058365F5836250E";
     fsType = "ntfs-3g"; # Use 'ntfs3' instead of 'ntfs-3g'
     options = [

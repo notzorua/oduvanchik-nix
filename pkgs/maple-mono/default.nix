@@ -102,6 +102,7 @@ stdenv.mkDerivation {
     ttfautohint-py
     foundrytools-cli
     py7zr
+    pyyaml
     fontmake
   ];
 

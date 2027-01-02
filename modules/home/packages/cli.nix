@@ -69,7 +69,7 @@
     jq # JSON processor
     killall
     libnotify
-    mimeo
+    (mimeo.overrideAttrs (_: { version = "2023.4.10.20.9.37"; src = mimeo.src; }))
     openssl
     pamixer # pulseaudio command line mixer
     qpwgraph

@@ -24,6 +24,8 @@ let
   };
 
   cli = baseCli.overridePythonAttrs (old: {
+    pname = "caelestia";
+    version = "1";
     nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ prev.patch ];
     propagatedBuildInputs = (old.propagatedBuildInputs or [ ]) ++ [ prev.ffmpeg ];
     # Upstream sets this as a derivation attribute; structuredAttrs does not export it.

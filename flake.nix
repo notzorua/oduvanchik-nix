@@ -17,10 +17,13 @@
     };
     caelestia-cli = {
       url = "github:caelestia-dots/cli/v1.1.3";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        caelestia-shell.follows = "caelestia-shell";
+      };
     };
     quickshell = {
-      url = "github:outfoxxed/quickshell";
+      url = "github:quickshell-mirror/quickshell";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     noctalia.url = "github:noctalia-dev/noctalia";
@@ -48,7 +51,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     maple-mono = {
-      url = "github:subframe7536/maple-font/variable";
+      url = "github:subframe7536/maple-font/c72a3d35f60e5f3770372f2b97f5759b460f4500";
       flake = false;
     };
     spicetify-nix = {
